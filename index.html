@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我被平均了</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background: #eef1ee; color: #1f2a26; line-height: 1.6; }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 20px 14px 40px; }
+  h1 { font-size: 26px; letter-spacing: 1px; }
+  .lead { color: #4d5a55; font-size: 14px; margin: 4px 0 14px; }
+  .card { background: #fff; border-radius: 10px; padding: 14px; border: 1px solid #d6ddd8; margin-bottom: 14px; min-width: 0; }
+  .card h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px; overflow-wrap: anywhere; }
+  label { font-size: 12px; color: #4d5a55; display: block; overflow-wrap: anywhere; }
+  input { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid #b9c4be; border-radius: 6px; width: 100%; min-width: 0; background: #fff; font-variant-numeric: tabular-nums; }
+  .bad { border-color: #b3362b !important; background: #fff0ed !important; }
+  button { font: inherit; font-size: 13px; padding: 6px 11px; border-radius: 6px; border: 1px solid #1f5c4a; background: #1f5c4a; color: #fff; cursor: pointer; }
+  button.ghost { background: #fff; color: #1f5c4a; }
+  button.x { padding: 4px 8px; background: #fff; color: #8a3a2e; border-color: #d9b7b0; }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .err { display: none; background: #fff0ed; border: 1px solid #ecb4aa; color: #8e2318; border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; overflow-wrap: anywhere; }
+  .muted { color: #5f6b66; font-size: 12px; overflow-wrap: anywhere; }
+  .top2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px 10px; }
+  .sheet { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .sheet th { font-size: 12px; color: #4d5a55; font-weight: 500; text-align: left; padding: 0 4px 4px; }
+  .sheet td { padding: 3px 4px; vertical-align: middle; }
+  .sheet col.c-name { width: 34%; } .sheet col.c-n { width: 20%; } .sheet col.c-pay { width: 32%; } .sheet col.c-x { width: 14%; }
+  .sheet td.del { text-align: right; }
+  .head { background: #1f3b33; color: #f2f6f3; border-color: #1f3b33; }
+  .head h2 { color: #bcd3c8; font-weight: 500; }
+  #big { font-size: 17px; overflow-wrap: anywhere; }
+  #facts { margin: 10px 0 0 18px; font-size: 13px; } #facts li { margin: 3px 0; overflow-wrap: anywhere; }
+  #queue { width: 100%; height: auto; display: block; }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; margin-top: 6px; }
+  .key span { display: inline-flex; align-items: center; gap: 5px; }
+  .key i { display: inline-block; width: 18px; height: 0; border-top: 3px solid; }
+  .stack { margin: 6px 0 12px; }
+  .stack .lb { font-size: 12px; color: #4d5a55; margin-bottom: 3px; }
+  .stack .bar { display: flex; height: 26px; border-radius: 5px; overflow: hidden; border: 1px solid #d6ddd8; }
+  .stack .bar i { display: block; height: 100%; min-width: 0; border-right: 1px solid #fff; }
+  .skey { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; }
+  .skey span { display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+  .skey i { width: 12px; height: 12px; border-radius: 3px; flex: none; display: inline-block; }
+  .tbl { overflow-x: auto; } table.t { border-collapse: collapse; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
+  table.t th, table.t td { border-bottom: 1px solid #e3e8e5; padding: 5px 6px; text-align: right; white-space: nowrap; } table.t th:first-child, table.t td:first-child { text-align: left; }
+  table.t td:first-child { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+  table.t tr.up td { color: #8a3a2e; }
+  .sug { display: flex; gap: 8px; align-items: center; margin: 6px 0; font-size: 13px; } .sug span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .sug button { flex: none; }
+  @media (max-width: 640px) { h1 { font-size: 22px; } .top2 { grid-template-columns: minmax(0, 1fr); } .sheet col.c-name { width: 30%; } .sheet col.c-n { width: 21%; } .sheet col.c-pay { width: 33%; } .sheet col.c-x { width: 16%; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>我被平均了</h1>
+  <p class="lead">「人均月薪一万多」，可身边大多数人都拿不到？把一张工资表按档填进来（每档几个人、每人多少），看人均和中位数差多少、几成人拿不到人均、钱都在谁手里，还有你真实排第几。</p>
+
+  <div class="card">
+    <div class="top2">
+      <div><label for="label">这张表叫什么（可空）</label><input id="label" maxlength="40"></div>
+      <div><label for="me">我的月薪（元，可空）</label><input id="me" inputmode="decimal"></div>
+    </div>
+    <div class="row" id="presets"></div>
+  </div>
+
+  <div class="card">
+    <h2>工资表（一档一行：几个人、每人每月多少）</h2>
+    <table class="sheet">
+      <colgroup><col class="c-name"><col class="c-n"><col class="c-pay"><col class="c-x"></colgroup>
+      <thead><tr><th>档（可空）</th><th>人数</th><th>每人月薪（元）</th><th></th></tr></thead>
+      <tbody id="sheet"></tbody>
+    </table>
+    <div class="row"><button id="addRow" class="ghost">加一档</button><span class="muted">最多 20 档。人数填 0 = 这档先不算。顺序随便填，会自动按月薪排队。默认和预设都是虚构的例子。</span></div>
+  </div>
+
+  <div class="err" id="error"></div>
+
+  <div id="out">
+    <div class="card head">
+      <h2 id="title">结论</h2>
+      <div id="big"></div>
+      <ul id="facts"></ul>
+    </div>
+
+    <div class="card">
+      <h2>所有人按月薪从低到高排一队（每根柱子一档，宽 = 人数，高 = 每人月薪）</h2>
+      <canvas id="queue" width="880" height="340"></canvas>
+      <div class="key"><span><i style="border-color:#c0392b"></i>人均</span><span><i style="border-color:#1f5c4a;border-top-style:dashed"></i>中位数</span><span id="keyMe"><i style="border-color:#d68a00;border-top-style:dotted"></i>你</span></div>
+    </div>
+
+    <div class="card">
+      <h2>人头和钱，各占几成（同一顺序：左边低、右边高）</h2>
+      <div class="stack"><div class="lb">人头</div><div class="bar" id="barHead"></div></div>
+      <div class="stack"><div class="lb">钱</div><div class="bar" id="barMoney"></div></div>
+      <div class="skey" id="stackKey"></div>
+      <p class="muted" style="margin-top:6px">同一档在两条上颜色一样。右边几档在「钱」那条上变宽，就是钱往高的那头走了。</p>
+    </div>
+
+    <div class="card" id="sugCard">
+      <h2>改一处试试（点了直接改上面的表）</h2>
+      <div id="sugs"></div>
+    </div>
+
+    <div class="card">
+      <h2>每档明细（按月薪从低到高）</h2>
+      <div class="tbl"><table class="t" id="tbl"></table></div>
+    </div>
+
+    <div class="card">
+      <h2>带走</h2>
+      <div class="row">
+        <button id="dlPNG">结果卡 PNG</button><button id="dlCSV" class="ghost">表格 CSV</button><button id="dlMD" class="ghost">文字 MD</button><button id="dlJSON" class="ghost">备份 JSON</button>
+        <button id="reset" class="ghost">恢复默认</button>
+      </div>
+      <p class="muted" style="margin-top:8px">表会自动存在这台设备的浏览器里，刷新后还在。</p>
+    </div>
+
+    <div class="card">
+      <h2>这页怎么算的、不管什么</h2>
+      <p class="muted">人均 = 所有人月薪加起来 ÷ 人数。中位数 = 所有人按月薪从低到高排队后正中间那个人的月薪；人数是偶数时取中间两个人的平均（所以可能出现几毛钱）。「拿不到人均」只数严格低于人均的人。前 10% = 从高往低数 10% 的人（人数向上取整），边界那档按人数切。钱按分精确算，显示四舍五入到分、比例到 0.1%。「你」只用来比位置，不加进人均和中位数。<br>不管的：税前税后、五险一金、奖金年终与股票、工时与时薪、地区与行业水平、「差距算不算大」。这页只算你填的这张表，不代表任何公司或行业的真实情况。</p>
+    </div>
+  </div>
+</div>
+
+  <script>
+/* 我被平均了 · 计算核心（浏览器挂 window.AppCore，Node 用 module.exports）
+ * 一张按档位填的工资表 → 人均、中位数、不到人均的人、钱的集中度、我排第几。
+ * 钱全部以「分」为单位用 BigInt 精确算，比例用分数，只在显示时四舍五入。 */
+(function (root) {
+  'use strict';
+  /* —— 分数 —— */
+  const big = (x) => (typeof x === 'bigint' ? x : BigInt(x));
+  function gcd(a, b) { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) { const t = a % b; a = b; b = t; } return a; }
+  function Fr(n, d) { n = big(n); d = big(d == null ? 1 : d); if (d === 0n) throw new Error('分母为 0'); if (d < 0n) { n = -n; d = -d; } const g = gcd(n, d) || 1n; return { n: n / g, d: d / g }; }
+  const ZERO = Fr(0), ONE = Fr(1);
+  const add = (a, b) => Fr(a.n * b.d + b.n * a.d, a.d * b.d);
+  const sub = (a, b) => Fr(a.n * b.d - b.n * a.d, a.d * b.d);
+  const mul = (a, b) => Fr(a.n * b.n, a.d * b.d);
+  const div = (a, b) => Fr(a.n * b.d, a.d * b.n);
+  const cmp = (a, b) => { const x = a.n * b.d - b.n * a.d; return x > 0n ? 1 : x < 0n ? -1 : 0; };
+  const neg = (a) => Fr(-a.n, a.d);
+  const abs = (a) => (a.n < 0n ? neg(a) : a);
+  const toNum = (a) => Number(a.n) / Number(a.d);
+  /* 四舍五入（半数远离 0）到整数 */
+  function roundI(a) { const s = a.n < 0n ? -1n : 1n; const n = a.n < 0n ? -a.n : a.n; return s * ((2n * n + a.d) / (2n * a.d)); }
+  function fixed(a, digits) {
+    const k = 10n ** BigInt(digits);
+    const v = roundI(mul(a, Fr(k)));
+    const sgn = v < 0n ? '-' : ''; const s = (v < 0n ? -v : v).toString().padStart(digits + 1, '0');
+    return sgn + (digits ? s.slice(0, s.length - digits) + '.' + s.slice(s.length - digits) : s);
+  }
+  function pct(a, digits) {
+    digits = digits == null ? 1 : digits;
+    const s = fixed(mul(a, Fr(100)), digits);
+    if (a.n > 0n && /^0(\.0+)?$/.test(s)) return '<' + (digits ? '0.' + '0'.repeat(digits - 1) + '1' : '1') + '%';
+    if (cmp(a, ONE) < 0 && /^100(\.0+)?$/.test(s)) return '>' + (digits ? '99.' + '9'.repeat(digits) : '99') + '%';
+    return s + '%';
+  }
+  const group = (s) => s.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  /* 钱：传入「分」的分数，四舍五入到分，整元时不带小数 */
+  function yuan(c) {
+    const v = roundI(c); const sgn = v < 0n ? '-' : ''; const a = v < 0n ? -v : v;
+    const y = a / 100n, f = a % 100n;
+    return sgn + group(y.toString()) + (f ? '.' + f.toString().padStart(2, '0') : '');
+  }
+  const times = (a) => fixed(a, 1) + ' 倍';
+
+  /* —— 输入定义 —— */
+  const MAX_ROWS = 20, MAX_N = 100000, MAX_PAY = 10000000;
+  const row = (name, n, pay) => ({ name, n: String(n), pay: String(pay) });
+  const DEFAULT = {
+    label: '一家 60 人的小公司', me: '9000',
+    rows: [row('老板', 1, 80000), row('高管', 3, 35000), row('经理', 6, 18000), row('骨干', 15, 11000), row('普通员工', 25, 7500), row('助理和实习', 10, 4200)],
+  };
+  const PRESETS = [
+    ['默认：60 人小公司', DEFAULT],
+    ['一家餐馆', { label: '一家 14 人的餐馆', me: '5200', rows: [row('老板兼主厨', 1, 30000), row('厨师', 3, 8000), row('服务员', 7, 5000), row('洗碗和杂工', 3, 3800)] }],
+    ['全员同薪', { label: '六个人拿一样的钱', me: '6000', rows: [row('所有人', 6, 6000)] }],
+    ['一个人特别高', { label: '十个人里有一个特别高', me: '7000', rows: [row('他', 1, 500000), row('其余九人', 9, 7000)] }],
+  ];
+
+  /* —— 校验 —— */
+  function money(raw) {
+    const t = String(raw == null ? '' : raw).trim().replace(/[,，\s]/g, '');
+    if (t === '') return { empty: true };
+    if (!/^\d+(\.\d{1,2})?$/.test(t)) return { bad: true };
+    const [i, f = ''] = t.split('.');
+    const c = BigInt(i) * 100n + BigInt((f + '00').slice(0, 2));
+    if (c > BigInt(MAX_PAY) * 100n) return { bad: true };
+    return { c };
+  }
+  function parse(s) {
+    const errs = [];
+    const e = (f, m) => errs.push({ f, m });
+    if (!s || typeof s !== 'object' || !Array.isArray(s.rows)) return { errs: [{ f: '', m: '数据格式不对。' }] };
+    const label = String(s.label == null ? '' : s.label);
+    if ([...label].length > 20) e('label', '表名最多 20 个字。');
+    let me = null;
+    const mm = money(s.me);
+    if (mm.bad) e('me', '「我的月薪」要填 0–10,000,000 元，最多两位小数。'); else if (!mm.empty) me = mm.c;
+    if (!s.rows.length) e('', '至少填一档。');
+    if (s.rows.length > MAX_ROWS) e('', '最多 ' + MAX_ROWS + ' 档。');
+    const rows = [];
+    s.rows.slice(0, MAX_ROWS).forEach((r, i) => {
+      const id = 'r' + i + '-';
+      const name = String(r && r.name != null ? r.name : '').trim();
+      if ([...name].length > 12) e(id + 'name', '第 ' + (i + 1) + ' 档的名字最多 12 个字。');
+      const nt = String(r && r.n != null ? r.n : '').trim().replace(/[,，]/g, '');
+      let n = null;
+      if (nt === '') e(id + 'n', '第 ' + (i + 1) + ' 档的人数没填。');
+      else if (!/^\d+$/.test(nt) || Number(nt) > MAX_N) e(id + 'n', '第 ' + (i + 1) + ' 档的人数要是 0–' + group(String(MAX_N)) + ' 的整数。');
+      else n = BigInt(nt);
+      const p = money(r && r.pay);
+      let c = null;
+      if (p.empty) e(id + 'pay', '第 ' + (i + 1) + ' 档的月薪没填。');
+      else if (p.bad) e(id + 'pay', '第 ' + (i + 1) + ' 档的月薪要填 0–10,000,000 元，最多两位小数。');
+      else c = p.c;
+      rows.push({ i, name: name || '第 ' + (i + 1) + ' 档', n, c });
+    });
+    if (!errs.length) {
+      const N = rows.reduce((a, r) => a + r.n, 0n);
+      const T = rows.reduce((a, r) => a + r.n * r.c, 0n);
+      if (N === 0n) e('', '人数加起来是 0，至少要有 1 个人。');
+      else if (T === 0n) e('', '所有人的月薪都是 0，算不了比例。');
+    }
+    return { errs, label, me, rows };
+  }
+
+  /* —— 排队：按月薪从低到高 —— */
+  function queue(rows) {
+    return rows.filter((r) => r.n > 0n).slice().sort((a, b) => (a.c < b.c ? -1 : a.c > b.c ? 1 : a.i - b.i));
+  }
+  /* 第 k 个人（1 起，从低到高）的月薪（分） */
+  function valueAt(q, k) { let acc = 0n; for (const r of q) { acc += r.n; if (k <= acc) return r.c; } throw new Error('越界'); }
+  function medianOf(q, N) {
+    if (N % 2n === 1n) return Fr(valueAt(q, (N + 1n) / 2n));
+    return Fr(valueAt(q, N / 2n) + valueAt(q, N / 2n + 1n), 2);
+  }
+  /* 从低往高数 k 个人拿的钱（分） */
+  function lowSum(q, k) { let left = k, s = 0n; for (const r of q) { if (left <= 0n) break; const t = r.n < left ? r.n : left; s += t * r.c; left -= t; } return s; }
+  function stats(rows) {
+    const q = queue(rows);
+    const N = q.reduce((a, r) => a + r.n, 0n), T = q.reduce((a, r) => a + r.n * r.c, 0n);
+    if (N === 0n) return null;
+    const mean = Fr(T, N), median = medianOf(q, N);
+    return { q, N, T, mean, median };
+  }
+  function ceilDiv(a, b) { return (a + b - 1n) / b; }
+
+  function calculate(s) {
+    const P = parse(s);
+    if (P.errs.length) return { ok: false, errs: P.errs };
+    const S = stats(P.rows);
+    const { q, N, T, mean, median } = S;
+    const below = q.filter((r) => r.c * N < T).reduce((a, r) => a + r.n, 0n);
+    const belowMed = q.filter((r) => cmp(Fr(r.c), median) < 0).reduce((a, r) => a + r.n, 0n);
+    const aboveMed = q.filter((r) => cmp(Fr(r.c), median) > 0).reduce((a, r) => a + r.n, 0n);
+    const maxC = q[q.length - 1].c, minC = q[0].c;
+    const topRows = q.filter((r) => r.c === maxC), topN = topRows.reduce((a, r) => a + r.n, 0n);
+    const minRows = q.filter((r) => r.c === minC), minN = minRows.reduce((a, r) => a + r.n, 0n);
+    const k10 = ceilDiv(N, 10n), kHalf = N / 2n;
+    const top10 = Fr(T - lowSum(q, N - k10), T), lowHalf = Fr(lowSum(q, kHalf), T);
+    /* 最高一档不算 */
+    let noTop = null;
+    if (topN < N) { const r2 = P.rows.map((r) => (r.c === maxC ? Object.assign({}, r, { n: 0n }) : r)); const s2 = stats(r2); noTop = { N: s2.N, mean: s2.mean, median: s2.median }; }
+    /* 最高一档每人再多 1 万 */
+    const BUMP = 1000000n;
+    const bumpRows = P.rows.map((r) => (r.c === maxC && r.n > 0n ? Object.assign({}, r, { c: r.c + BUMP }) : r));
+    const sb = stats(bumpRows);
+    const bump = { mean: sb.mean, median: sb.median, dMean: sub(sb.mean, mean), dMedian: sub(sb.median, median) };
+    /* 我 */
+    let me = null;
+    if (P.me != null) {
+      const c = P.me;
+      const lo = q.filter((r) => r.c < c).reduce((a, r) => a + r.n, 0n);
+      const eq = q.filter((r) => r.c === c).reduce((a, r) => a + r.n, 0n);
+      const hi = N - lo - eq;
+      me = { c, lo, eq, hi, rank: hi + 1n, loShare: Fr(lo, N), dMean: sub(Fr(c), mean), dMedian: sub(Fr(c), median) };
+    }
+    const tiers = P.rows.map((r) => ({ i: r.i, name: r.name, n: r.n, c: r.c, sum: r.n * r.c,
+      headShare: Fr(r.n, N), moneyShare: Fr(r.n * r.c, T), vsMean: cmp(Fr(r.c), mean) }));
+    const R = { ok: true, P, N, T, mean, median, below, belowMed, aboveMed, belowShare: Fr(below, N), maxC, minC, topN, minN, topNames: topRows.map((r) => r.name),
+      k10, kHalf, top10, lowHalf, topToMedian: cmp(median, ZERO) > 0 ? div(Fr(maxC), median) : null, topToMin: minC > 0n ? Fr(maxC, minC) : null,
+      meanToMedian: cmp(median, ZERO) > 0 ? div(mean, median) : null, noTop, bump, me, tiers, q };
+    R.headline = headline(R); R.facts = facts(R);
+    return R;
+  }
+
+  const y = (c) => yuan(c) + ' 元';
+  const nn = (b) => group(b.toString());
+  function headline(R) {
+    const c = cmp(R.mean, R.median);
+    let h = '人均 ' + y(R.mean) + '，中位数 ' + y(R.median);
+    if (c === 0) h += '，两个数一样：这张表没有被谁拉高。';
+    else if (c > 0) h += '：人均被高的那头拉高了 ' + y(sub(R.mean, R.median)) + '，' + nn(R.below) + ' 人（' + pct(R.belowShare) + '）拿不到人均。';
+    else h += '：人均反而比中位数低 ' + y(sub(R.median, R.mean)) + '，是低的那头往下拉；' + nn(R.below) + ' 人（' + pct(R.belowShare) + '）拿不到人均。';
+    if (R.me) {
+      const m = R.me, cm = cmp(m.dMean, ZERO), cd = cmp(m.dMedian, ZERO);
+      h += '你 ' + y(Fr(m.c)) + '，' + (cm === 0 ? '正好是人均' : (cm < 0 ? '比人均少 ' : '比人均多 ') + y(abs(m.dMean))) + '，' + (cd === 0 ? '正好是中位数' : (cd < 0 ? '比中位数少 ' : '比中位数多 ') + y(abs(m.dMedian))) + '。';
+    }
+    return h;
+  }
+  function facts(R) {
+    const F = [];
+    F.push(nn(R.N) + ' 人，每月工资合计 ' + y(Fr(R.T)) + '。');
+    const pos = R.N % 2n === 1n ? '第 ' + nn((R.N + 1n) / 2n) + ' 个人' : '第 ' + nn(R.N / 2n) + '、' + nn(R.N / 2n + 1n) + ' 两个人';
+    F.push('中位数 ' + y(R.median) + '：从低到高排队，正中间的' + pos + (R.N % 2n === 1n ? '拿这么多' : '的平均') + '；比它少的 ' + nn(R.belowMed) + ' 人，比它多的 ' + nn(R.aboveMed) + ' 人。' + (R.meanToMedian && cmp(R.mean, R.median) !== 0 ? '人均是中位数的 ' + times(R.meanToMedian) + '。' : ''));
+    if (R.N > 1n) F.push('钱往哪头走：拿得最多的 ' + nn(R.k10) + ' 人（前 10%，人数向上取整）拿走 ' + pct(R.top10) + '；拿得少的一半 ' + nn(R.kHalf) + ' 人' + (cmp(R.lowHalf, Fr(1, 2)) < 0 ? '只' : '') + '拿 ' + pct(R.lowHalf) + '。');
+    if (R.maxC !== R.minC) F.push('最高一档每人 ' + y(Fr(R.maxC)) + (R.topToMedian ? '，是中位数的 ' + times(R.topToMedian) : '') + (R.topToMin ? '、最低一档的 ' + times(R.topToMin) : '（最低一档是 0，不算倍数）') + '。');
+    if (R.noTop) F.push('最高一档（' + R.topNames.join('、') + '，' + nn(R.topN) + ' 人）先不算：人均 ' + y(R.noTop.mean) + '、中位数 ' + y(R.noTop.median) + '。');
+    const dm = cmp(R.bump.dMedian, ZERO);
+    F.push('最高一档每人再多 1 万：人均涨 ' + y(R.bump.dMean) + '，中位数' + (dm === 0 ? '一分不动' : '涨 ' + y(R.bump.dMedian)) + '。');
+    if (R.me) {
+      const m = R.me;
+      F.push('你：表里比你拿得少的 ' + nn(m.lo) + ' 人（' + pct(m.loShare) + '），比你多的 ' + nn(m.hi) + ' 人' + (m.eq > 0n
+        ? '，和你一样的 ' + nn(m.eq) + ' 人（把你算作其中一个）；从高往低' + (m.eq > 1n ? '并列' : '') + '第 ' + nn(m.rank) + ' 名，共 ' + nn(R.N) + ' 人。'
+        : '；表里没有和你一样的，放进去从高往低排第 ' + nn(m.rank) + ' 名（表里 ' + nn(R.N) + ' 人加你）。'));
+    }
+    return F;
+  }
+
+  /* —— 改法：点了直接改输入 —— */
+  function topCut(R) {
+    /* 只降最高一档：中位数位置不在最高档、降到不低于第二高档，人均 ≤ 1.2 × 中位数的最高整元 */
+    const { N, T, median, maxC, topN, q } = R;
+    if (q.length < 2) return null;
+    const second = q.filter((r) => r.c < maxC).reduce((a, r) => (r.c > a ? r.c : a), -1n);
+    if (second < 0n) return null;
+    const medPos = N % 2n === 1n ? (N + 1n) / 2n : N / 2n + 1n;
+    if (medPos > N - topN) return null;
+    if (cmp(R.mean, mul(median, Fr(6, 5))) <= 0) return null;
+    /* T - topN*maxC + topN*x <= 1.2*median*N  →  x <= (1.2*median*N - rest)/topN */
+    const rest = T - topN * maxC;
+    const bound = div(sub(mul(mul(median, Fr(6, 5)), Fr(N)), Fr(rest)), Fr(topN));
+    if (cmp(bound, ZERO) < 0) return null;
+    const x = (bound.n / bound.d) / 100n * 100n; /* 向下取整到整元 */
+    if (x < second || x >= maxC) return null;
+    return x;
+  }
+  function suggestions(s, R) {
+    if (!R || !R.ok) return [];
+    const out = [];
+    const mk = (text, apply) => { const t = apply(JSON.parse(JSON.stringify(s))); const r = calculate(t); if (r.ok) out.push({ text, apply, R2: r }); };
+    const topIdx = R.P.rows.filter((r) => r.c === R.maxC && r.n > 0n).map((r) => r.i);
+    if (R.noTop && cmp(R.mean, R.median) !== 0) {
+      mk('最高一档（' + R.topNames.join('、') + '）人数改 0 先不算：人均 ' + y(R.mean) + ' → ' + y(R.noTop.mean) + '，中位数 ' + y(R.median) + ' → ' + y(R.noTop.median),
+        (st) => { topIdx.forEach((i) => { st.rows[i].n = '0'; }); return st; });
+    }
+    const x = topCut(R);
+    if (x != null) {
+      const xs = yuan(Fr(x)).replace(/,/g, '');
+      mk('最高一档每人降到 ' + y(Fr(x)) + '（其余照旧）：人均就不超过中位数的 1.2 倍',
+        (st) => { topIdx.forEach((i) => { st.rows[i].pay = xs; }); return st; });
+    }
+    if (R.me) {
+      const ceilYuan = (f) => { const d = f.d * 100n; return ((f.n + d - 1n) / d) * 100n; }; /* 精确向上取整到整元（分） */
+      const mv = ceilYuan(R.mean);
+      if (mv !== R.me.c && mv <= BigInt(MAX_PAY) * 100n) {
+        const vs = yuan(Fr(mv)).replace(/,/g, '');
+        mk('如果你拿到人均（' + y(Fr(mv)) + (cmp(Fr(mv), R.mean) !== 0 ? '，向上取整到元' : '') + '）：看看你会排第几', (st) => { st.me = vs; return st; });
+      }
+      const md = ceilYuan(R.median);
+      if (out.length < 3 && md !== R.me.c && md !== mv) {
+        const vs = yuan(Fr(md)).replace(/,/g, '');
+        mk('如果你拿到中位数（' + y(Fr(md)) + (cmp(Fr(md), R.median) !== 0 ? '，向上取整到元' : '') + '）：看看你会排第几', (st) => { st.me = vs; return st; });
+      }
+    }
+    for (const g of out) {
+      const r2 = g.R2;
+      if (/排第几/.test(g.text) && r2.me) g.text += '——' + (r2.me.eq > 1n ? '并列' : '') + '第 ' + nn(r2.me.rank) + ' 名，表里 ' + pct(r2.me.loShare) + ' 的人比你少';
+    }
+    return out.slice(0, 3);
+  }
+
+  /* —— 导出 —— */
+  const HEAD = ['档', '人数', '每人月薪（元）', '这档合计（元）', '人头占比', '钱占比', '和人均比'];
+  function tableRows(R) {
+    return R.tiers.map((t) => [t.name, nn(t.n), yuan(Fr(t.c)), yuan(Fr(t.sum)), pct(t.headShare), pct(t.moneyShare), t.n === 0n ? '不算' : t.vsMean > 0 ? '高于人均' : t.vsMean < 0 ? '低于人均' : '等于人均']);
+  }
+  const csvCell = (v) => { const t = String(v); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  function toCSV(R, stamp) {
+    const L = ['导出时间,' + csvCell(stamp), HEAD.join(',')];
+    tableRows(R).forEach((r) => L.push(r.map(csvCell).join(',')));
+    L.push(['合计', nn(R.N), '', yuan(Fr(R.T)), '100.0%', '100.0%', ''].map(csvCell).join(','));
+    L.push(['人均', '', yuan(R.mean), '', '', '', ''].map(csvCell).join(','));
+    L.push(['中位数', '', yuan(R.median), '', '', '', ''].map(csvCell).join(','));
+    return '\ufeff' + L.join('\n') + '\n';
+  }
+  function toMD(R, stamp, sgs) {
+    const L = ['# 我被平均了' + (R.P.label ? '：' + R.P.label : ''), '', '导出时间：' + stamp + '。', '', '**' + R.headline + '**', ''];
+    R.facts.forEach((f) => L.push('- ' + f));
+    L.push('', '## 每档', '', '| ' + HEAD.join(' | ') + ' |', '|' + HEAD.map(() => '---').join('|') + '|');
+    tableRows(R).forEach((r) => L.push('| ' + r.join(' | ') + ' |'));
+    if (sgs && sgs.length) { L.push('', '## 改一处试试', ''); sgs.forEach((g) => L.push('- ' + g.text)); }
+    L.push('', '> 只算你填的这张表：税前税后、奖金、社保都按你填的数，不代表任何公司或行业。中位数人数为偶数时取中间两人的平均。默认是虚构例子。');
+    return L.join('\n') + '\n';
+  }
+  function toJSON(s, R, stamp) {
+    return JSON.stringify({ app: '我被平均了', exported_at: stamp, input: s, result: R && R.ok ? {
+      people: R.N.toString(), total: yuan(Fr(R.T)), mean: yuan(R.mean), median: yuan(R.median), below_mean: R.below.toString(), below_mean_share: pct(R.belowShare, 2),
+      top10_share: pct(R.top10, 2), low_half_share: pct(R.lowHalf, 2),
+      me: R.me ? { pay: yuan(Fr(R.me.c)), rank: R.me.rank.toString(), lower: R.me.lo.toString(), lower_share: pct(R.me.loShare, 2) } : null,
+      exact: { mean_cents: { n: R.mean.n.toString(), d: R.mean.d.toString() }, median_cents: { n: R.median.n.toString(), d: R.median.d.toString() } },
+    } : null }, null, 2);
+  }
+
+  const API = { Fr, add, sub, mul, div, cmp, toNum, roundI, fixed, pct, yuan, times, ZERO, ONE, MAX_ROWS, MAX_N, MAX_PAY,
+    DEFAULT, PRESETS, money, parse, queue, valueAt, medianOf, lowSum, stats, calculate, topCut, suggestions, HEAD, tableRows, toCSV, toMD, toJSON };
+  if (typeof module !== 'undefined' && module.exports) module.exports = API;
+  else root.AppCore = API;
+})(typeof window !== 'undefined' ? window : this);
+
+  </script>
+  <script>
+/* 我被平均了 · 界面层 */
+(function () {
+  'use strict';
+  const C = window.AppCore;
+  const KEY = 'pay-averaged:v1';
+  const NAME = '我被平均了';
+  const copy = (o) => JSON.parse(JSON.stringify(o));
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const FF = '"PingFang SC","Microsoft YaHei",sans-serif';
+  const RED = '#c0392b', GREEN = '#1f5c4a', GOLD = '#d68a00';
+  let state = copy(C.DEFAULT);
+  let last = null, lastSg = [];
+
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 隐私模式忽略 */ } }
+  function load() {
+    try {
+      const o = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!o || typeof o !== 'object' || Array.isArray(o) || !Array.isArray(o.rows) || !o.rows.length) return null;
+      const str = (v) => { if (v != null && typeof v === 'object') throw new Error('obj'); return v == null ? '' : String(v).slice(0, 60); };
+      return { label: str(o.label), me: str(o.me), rows: o.rows.slice(0, C.MAX_ROWS).map((r) => {
+        if (!r || typeof r !== 'object' || Array.isArray(r)) throw new Error('row');
+        return { name: str(r.name), n: str(r.n), pay: str(r.pay) };
+      }) };
+    } catch (e) { return null; }
+  }
+
+  /* —— 颜色：按月薪从低到高由浅到深 —— */
+  function tierColor(rank, total) {
+    const t = total <= 1 ? 1 : rank / (total - 1);
+    const a = [176, 214, 196], b = [24, 74, 60];
+    return 'rgb(' + a.map((x, i) => Math.round(x + (b[i] - x) * t)).join(',') + ')';
+  }
+
+  /* —— 工资表 —— */
+  function buildSheet() {
+    $('sheet').innerHTML = state.rows.map((r, i) => '<tr>' +
+      '<td><input id="r' + i + '-name" maxlength="20" placeholder="第 ' + (i + 1) + ' 档" value="' + esc(r.name) + '"></td>' +
+      '<td><input id="r' + i + '-n" inputmode="numeric" value="' + esc(r.n) + '"></td>' +
+      '<td><input id="r' + i + '-pay" inputmode="decimal" value="' + esc(r.pay) + '"></td>' +
+      '<td class="del">' + (state.rows.length > 1 ? '<button class="x" data-del="' + i + '" title="删掉这档">删</button>' : '') + '</td></tr>').join('');
+    $('addRow').disabled = state.rows.length >= C.MAX_ROWS;
+  }
+  function fillTop() { $('label').value = state.label; $('me').value = state.me; }
+  function buildAll() { fillTop(); buildSheet(); }
+
+  /* —— 排队图 —— */
+  function niceMax(v) { const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p; return 10 * p; }
+  function short(cents) {
+    const y = cents / 100;
+    if (y >= 1e4) return (Math.round(y / 1e3) / 10).toString().replace(/\.0$/, '') + ' 万';
+    return Math.round(y).toLocaleString('en-US');
+  }
+  function drawQueue(g, R, X, Y, W, H, font) {
+    const q = R.q, N = Number(R.N);
+    const maxV = niceMax(Math.max(Number(R.maxC), C.toNum(R.mean), R.me ? Number(R.me.c) : 0, 1));
+    const axisW = font * 4.2, plotX = X + axisW, plotW = W - axisW, plotY = Y + font * 0.6, plotH = H - font * 2.4;
+    g.font = font * 0.85 + 'px ' + FF; g.textBaseline = 'middle'; g.textAlign = 'right';
+    for (let k = 0; k <= 4; k++) {
+      const v = maxV * k / 4, yy = plotY + plotH - plotH * k / 4;
+      g.strokeStyle = '#e3e8e5'; g.lineWidth = 1; g.beginPath(); g.moveTo(plotX, yy); g.lineTo(plotX + plotW, yy); g.stroke();
+      g.fillStyle = '#5f6b66'; g.fillText(short(v), plotX - 6, yy);
+    }
+    /* 柱：每档宽按人数，最窄 2px */
+    const minW = 2, nVis = q.length;
+    const spare = Math.max(0, plotW - minW * nVis);
+    let x = plotX;
+    q.forEach((r, i) => {
+      const w = minW + spare * Number(r.n) / N;
+      const h = plotH * Number(r.c) / maxV;
+      g.fillStyle = tierColor(i, nVis); g.fillRect(x, plotY + plotH - h, Math.max(1, w - (w > 4 ? 1 : 0)), h);
+      x += w;
+    });
+    g.strokeStyle = '#9aa7a1'; g.lineWidth = 1; g.beginPath(); g.moveTo(plotX, plotY + plotH); g.lineTo(plotX + plotW, plotY + plotH); g.stroke();
+    /* 线 */
+    const lines = [[C.toNum(R.mean), RED, [], '人均 ' + C.yuan(R.mean)], [C.toNum(R.median), GREEN, [8, 5], '中位数 ' + C.yuan(R.median)]];
+    if (R.me) lines.push([Number(R.me.c), GOLD, [2, 4], '你 ' + C.yuan(C.Fr(R.me.c))]);
+    /* 先画线，再按数值从高到低排标签：保持上下顺序和线一致，挤了就往下错开，到底再整体上推 */
+    g.textAlign = 'left'; g.textBaseline = 'bottom'; g.font = 'bold ' + font * 0.85 + 'px ' + FF;
+    const labs = lines.map(([v, col, dash, text]) => {
+      const yy = plotY + plotH - plotH * v / maxV;
+      g.setLineDash(dash); g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); g.moveTo(plotX, yy); g.lineTo(plotX + plotW, yy); g.stroke(); g.setLineDash([]);
+      return { v, col, text, ly: yy - 2 };
+    }).sort((a, b) => b.v - a.v);
+    const gap = font * 1.15, top = plotY + font * 1.1, bottom = plotY + plotH - 2;
+    for (let i = 0; i < labs.length; i++) { labs[i].ly = Math.max(labs[i].ly, top); if (i) labs[i].ly = Math.max(labs[i].ly, labs[i - 1].ly + gap); }
+    for (let i = labs.length - 1; i >= 0; i--) { const lim = i === labs.length - 1 ? bottom : labs[i + 1].ly - gap; if (labs[i].ly > lim) labs[i].ly = lim; }
+    for (const L of labs) {
+      const tw = g.measureText(L.text).width + 8, lx = plotX + plotW - tw;
+      g.fillStyle = 'rgba(255,255,255,0.9)'; g.fillRect(lx - 2, L.ly - font * 1.05, tw, font * 1.1);
+      g.fillStyle = L.col; g.fillText(L.text, lx + 2, L.ly);
+    }
+    g.textBaseline = 'top'; g.textAlign = 'left'; g.font = font * 0.85 + 'px ' + FF; g.fillStyle = '#5f6b66';
+    g.fillText('← 拿得少', plotX, plotY + plotH + 6); g.textAlign = 'right'; g.fillText('拿得多 →（共 ' + R.N.toLocaleString('en-US') + ' 人）', plotX + plotW, plotY + plotH + 6); g.textAlign = 'left';
+  }
+  function paintQueue(R) {
+    const cv = $('queue'), wpx = Math.max(280, Math.round(cv.parentElement.clientWidth - 28));
+    const dpr = window.devicePixelRatio || 1, hpx = wpx < 500 ? 260 : 340;
+    cv.width = wpx * dpr; cv.height = hpx * dpr; cv.style.width = wpx + 'px'; cv.style.height = hpx + 'px';
+    const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, wpx, hpx);
+    drawQueue(g, R, 0, 0, wpx, hpx, wpx < 500 ? 12 : 14);
+  }
+  function stacks(R) {
+    const q = R.q, tot = q.length;
+    const seg = (r, i, f) => '<i style="width:' + (C.toNum(f) * 100) + '%;background:' + tierColor(i, tot) + '" title="' + esc(r.name + '：' + C.pct(f)) + '"></i>';
+    $('barHead').innerHTML = q.map((r, i) => seg(r, i, C.Fr(r.n, R.N))).join('');
+    $('barMoney').innerHTML = q.map((r, i) => seg(r, i, C.Fr(r.n * r.c, R.T))).join('');
+    $('stackKey').innerHTML = q.map((r, i) => '<span><i style="background:' + tierColor(i, tot) + '"></i>' + esc(r.name) + '</span>').join('');
+  }
+  function tblHTML(R) {
+    let h = '<tr>' + C.HEAD.map((x) => '<th>' + esc(x) + '</th>').join('') + '</tr>';
+    const rows = C.tableRows(R), order = R.q.map((r) => r.i).concat(R.tiers.filter((t) => t.n === 0n).map((t) => t.i));
+    order.forEach((i) => { const r = rows[i], t = R.tiers[i]; h += '<tr' + (t.n > 0n && t.vsMean > 0 ? ' class="up"' : '') + '>' + r.map((v, j) => '<td' + (j === 0 ? ' title="' + esc(v) + '"' : '') + '>' + esc(v) + '</td>').join('') + '</tr>'; });
+    h += '<tr><td><b>合计</b></td><td><b>' + R.N.toLocaleString('en-US') + '</b></td><td></td><td><b>' + C.yuan(C.Fr(R.T)) + '</b></td><td></td><td></td><td></td></tr>';
+    return h;
+  }
+
+  function render() {
+    document.querySelectorAll('.bad').forEach((e) => e.classList.remove('bad'));
+    const R = C.calculate(state);
+    last = R; save();
+    if (!R.ok) {
+      R.errs.forEach((e) => { const el = e.f && $(e.f); if (el) el.classList.add('bad'); });
+      $('error').textContent = R.errs.map((e) => e.m).join(' '); $('error').style.display = 'block';
+      $('out').style.display = 'none'; lastSg = []; return;
+    }
+    $('error').style.display = 'none'; $('error').textContent = ''; $('out').style.display = '';
+    $('title').textContent = R.P.label || '这张工资表';
+    $('big').textContent = R.headline;
+    $('facts').innerHTML = R.facts.map((f) => '<li>' + esc(f) + '</li>').join('');
+    $('keyMe').style.display = R.me ? '' : 'none';
+    paintQueue(R); stacks(R);
+    $('tbl').innerHTML = tblHTML(R);
+    lastSg = C.suggestions(state, R);
+    $('sugCard').style.display = lastSg.length ? '' : 'none';
+    $('sugs').innerHTML = lastSg.map((g, i) => '<div class="sug"><span>' + esc(g.text) + '</span><button class="ghost" data-sg="' + i + '">代进去</button></div>').join('');
+  }
+
+  /* —— 结果卡 PNG —— */
+  function wrap(g, text, maxW) {
+    const out = []; let line = '';
+    /* 数字连同千分位、小数点、百分号算一个整体，不从中间断开；标点不放行首 */
+    const toks = text.match(/[<>]?[\d][\d,.]*%?|[^]/gu) || [];
+    for (const tk of toks) {
+      if (g.measureText(line + tk).width > maxW && line && !/^[，。；：、）%]$/.test(tk)) { out.push(line); line = tk; } else line += tk;
+    }
+    if (line) out.push(line); return out;
+  }
+  function cardCanvas(R) {
+    const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#eef1ee'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#1f3b33'; g.fillRect(0, 0, W, 360);
+    g.textBaseline = 'top'; g.fillStyle = '#f2f6f3';
+    g.font = 'bold 50px ' + FF; g.fillText(NAME, 60, 46);
+    g.font = '28px ' + FF; g.fillStyle = '#bcd3c8';
+    let y = 116;
+    for (const l of wrap(g, R.P.label || '这张工资表', W - 120).slice(0, 1)) { g.fillText(l, 60, y); y += 40; }
+    g.font = 'bold 34px ' + FF; g.fillStyle = '#ffd98a';
+    const hl = wrap(g, R.headline, W - 120), hlMax = Math.max(1, Math.floor((350 - y - 6) / 46));
+    y += 6; hl.slice(0, hlMax).forEach((l, i) => g.fillText(i === hlMax - 1 && hl.length > hlMax ? l.slice(0, -1) + '…' : l, 60, y + i * 46));
+    /* 排队图 */
+    y = 392; g.fillStyle = '#1f2a26'; g.font = 'bold 28px ' + FF; g.textBaseline = 'top'; g.fillText('所有人按月薪从低到高排一队', 60, y);
+    g.fillStyle = '#fff'; g.fillRect(40, y + 44, W - 80, 400);
+    drawQueue(g, R, 60, y + 60, W - 120, 370, 22);
+    y += 470;
+    /* 两条 100% 条 */
+    g.textBaseline = 'top'; g.textAlign = 'left';
+    const q = R.q, tot = q.length;
+    for (const [lab, fr] of [['人头', (r) => C.Fr(r.n, R.N)], ['钱', (r) => C.Fr(r.n * r.c, R.T)]]) {
+      g.font = '22px ' + FF; g.fillStyle = '#4d5a55'; g.fillText(lab, 60, y + 8);
+      let x = 140; const bw = W - 200;
+      q.forEach((r, i) => { const w = bw * C.toNum(fr(r)); g.fillStyle = tierColor(i, tot); g.fillRect(x, y, w, 40); x += w; });
+      y += 56;
+    }
+    y += 10;
+    /* 要点 */
+    g.font = '22px ' + FF; g.fillStyle = '#3c4844';
+    const fl = []; for (const f of R.facts.slice(1)) fl.push(...wrap(g, '· ' + f, W - 120));
+    const room = Math.max(0, Math.floor((H - 96 - y) / 31));
+    fl.slice(0, room).forEach((l, i) => { g.fillText(i === room - 1 && fl.length > room ? l.slice(0, -1) + '…' : l, 60, y); y += 31; });
+    g.font = '18px ' + FF; g.fillStyle = '#6f7b76';
+    g.fillText('只算你填的这张表，不代表任何公司或行业；中位数人数为偶数时取中间两人的平均。', 60, H - 56);
+    return cv;
+  }
+
+  function stamp() { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function download(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+
+  /* —— 事件 —— */
+  document.addEventListener('input', (e) => {
+    const id = e.target.id; if (!id) return;
+    if (id === 'label' || id === 'me') state[id] = e.target.value;
+    else { const m = /^r(\d+)-(name|n|pay)$/.exec(id); if (!m || !state.rows[+m[1]]) return; state.rows[+m[1]][m[2]] = e.target.value; }
+    render();
+  });
+  $('sheet').addEventListener('click', (e) => { const b = e.target.closest('button[data-del]'); if (!b || state.rows.length <= 1) return; state.rows.splice(+b.dataset.del, 1); buildSheet(); render(); });
+  $('addRow').addEventListener('click', () => { if (state.rows.length >= C.MAX_ROWS) return; state.rows.push({ name: '', n: '1', pay: '5000' }); buildSheet(); render(); });
+  $('sugs').addEventListener('click', (e) => { const b = e.target.closest('button[data-sg]'); if (!b) return; const g = lastSg[+b.dataset.sg]; if (!g) return; g.apply(state); buildAll(); render(); });
+  $('presets').innerHTML = C.PRESETS.map((p, i) => '<button class="ghost" data-pre="' + i + '">' + esc(p[0]) + '</button>').join('');
+  $('presets').addEventListener('click', (e) => { const b = e.target.closest('button[data-pre]'); if (!b) return; state = copy(C.PRESETS[+b.dataset.pre][1]); buildAll(); render(); });
+  $('reset').addEventListener('click', () => { state = copy(C.DEFAULT); buildAll(); render(); });
+  $('dlCSV').addEventListener('click', () => { if (last && last.ok) download(NAME + '.csv', new Blob([C.toCSV(last, stamp())], { type: 'text/csv;charset=utf-8' })); });
+  $('dlMD').addEventListener('click', () => { if (last && last.ok) download(NAME + '.md', new Blob([C.toMD(last, stamp(), lastSg)], { type: 'text/markdown;charset=utf-8' })); });
+  $('dlJSON').addEventListener('click', () => { download(NAME + '-备份.json', new Blob([C.toJSON(state, last, stamp())], { type: 'application/json' })); });
+  $('dlPNG').addEventListener('click', () => { if (last && last.ok) cardCanvas(last).toBlob((b) => download(NAME + '-1080x1350.png', b), 'image/png'); });
+  let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (last && last.ok) paintQueue(last); }, 120); });
+
+  state = load() || copy(C.DEFAULT);
+  buildAll(); render();
+  window.__ex = { state: () => state, last: () => last && last.ok, DEFAULT: C.DEFAULT, presets: C.PRESETS };
+})();
+
+  </script>
+</body>
+</html>
